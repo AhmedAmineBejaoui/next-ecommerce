@@ -1,3 +1,30 @@
+<!-- portfolio-language-guide -->
+# next-ecommerce
+
+**English** · [Deutsch](#deutsch) · [Français](#français)
+
+Explore the next-ecommerce source code and existing documentation. · JavaScript
+
+<details>
+<summary>Deutsch</summary>
+
+## Deutsch
+
+Quellcode und vorhandene Dokumentation von next-ecommerce entdecken. · JavaScript
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+## Français
+
+Découvrir le code source et la documentation existante de next-ecommerce. · JavaScript
+
+</details>
+
+---
+
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
 ## Getting Started
