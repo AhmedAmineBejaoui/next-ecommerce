@@ -6,7 +6,7 @@ const orders = readFileSync('pages/api/orders.js', 'utf8');
 
 test('orders API checks admin session before accessing orders', () => {
   assert.match(orders, /import\s*\{\s*isAdminRequest\s*\}\s*from\s*["']@\/pages\/api\/auth\/\[\.\.\.nextauth\]["']/);
-  const auth = orders.indexOf('await isAdminRequest(req,res)');
+  const auth = orders.indexOf('if (!await isAdminRequest(req, res)) return;');
   const db = orders.indexOf('await mongooseConnect()');
   const query = orders.indexOf('Order.find()');
   assert.ok(auth !== -1, 'admin guard must be called');

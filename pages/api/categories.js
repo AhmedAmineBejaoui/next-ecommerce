@@ -1,15 +1,29 @@
 import {Category} from "@/models/Category";
 import {mongooseConnect} from "@/lib/mongoose";
-import {getServerSession} from "next-auth";
-import {authOptions, isAdminRequest} from "@/pages/api/auth/[...nextauth]";
+import {isAdminRequest} from "@/pages/api/auth/[...nextauth]";
+import { allowMethod, isObjectId, isRecord } from "@/lib/api-safety.mjs";
+
+const allowedMethods = ['GET', 'POST', 'PUT', 'DELETE'];
 
 export default async function handle(req, res) {
   const {method} = req;
+  if (!allowMethod(req, res, allowedMethods)) return;
+  if (!await isAdminRequest(req, res)) return;
+  if (['POST', 'PUT'].includes(method) && !isRecord(req.body)) {
+    return res.status(400).json({ message: 'A JSON object is required' });
+  }
+  if ((method === 'PUT' && !isObjectId(req.body._id)) ||
+      (method === 'DELETE' && !isObjectId(req.query?._id))) {
+    return res.status(400).json({ message: 'Invalid category id' });
+  }
+  if (['POST', 'PUT'].includes(method) && req.body.parentCategory != null &&
+      req.body.parentCategory !== '' && !isObjectId(req.body.parentCategory)) {
+    return res.status(400).json({ message: 'Invalid parent category id' });
+  }
   await mongooseConnect();
-  await isAdminRequest(req,res);
 
   if (method === 'GET') {
-    res.json(await Category.find().populate('parent'));
+    return res.json(await Category.find().populate('parent'));
   }
 
   if (method === 'POST') {

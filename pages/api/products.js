@@ -1,16 +1,26 @@
 import {Product} from "@/models/Product";
 import {mongooseConnect} from "@/lib/mongoose";
 import {isAdminRequest} from "@/pages/api/auth/[...nextauth]";
+import { allowMethod, isObjectId, isRecord } from "@/lib/api-safety.mjs";
 
 const allowedMethods = ['GET', 'POST', 'PUT', 'DELETE'];
 
 export default async function handle(req, res) {
   const {method} = req;
+  if (!allowMethod(req, res, allowedMethods)) return;
+  if (!await isAdminRequest(req, res)) return;
+  if (['POST', 'PUT'].includes(method) && !isRecord(req.body)) {
+    return res.status(400).json({ message: 'A JSON object is required' });
+  }
+  if ((method === 'GET' && req.query?.id !== undefined && !isObjectId(req.query.id)) ||
+      (method === 'PUT' && !isObjectId(req.body._id)) ||
+      (method === 'DELETE' && !isObjectId(req.query?.id))) {
+    return res.status(400).json({ message: 'Invalid product id' });
+  }
   await mongooseConnect();
-  await isAdminRequest(req, res);
 
   if (method === 'GET') {
-    if (req.query?.id) {
+    if (req.query?.id !== undefined) {
       const product = await Product.findOne({_id: req.query.id});
       if (!product) {
         return res.status(404).json({message: 'Product not found'});
@@ -31,9 +41,6 @@ export default async function handle(req, res) {
 
   if (method === 'PUT') {
     const {title, description, price, images, category, properties, _id} = req.body;
-    if (!_id) {
-      return res.status(400).json({message: 'Product id is required'});
-    }
 
     const result = await Product.updateOne(
       {_id},
@@ -48,9 +55,6 @@ export default async function handle(req, res) {
 
   if (method === 'DELETE') {
     const {id} = req.query;
-    if (!id) {
-      return res.status(400).json({message: 'Product id is required'});
-    }
 
     const result = await Product.deleteOne({_id: id});
     if (result.deletedCount === 0) {
@@ -60,6 +64,4 @@ export default async function handle(req, res) {
     return res.json(true);
   }
 
-  res.setHeader('Allow', allowedMethods);
-  return res.status(405).json({message: `Method ${method} not allowed`});
 }

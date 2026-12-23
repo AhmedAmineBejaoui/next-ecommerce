@@ -1,9 +1,11 @@
 import {mongooseConnect} from "@/lib/mongoose";
 import {Order} from "@/models/Order";
 import {isAdminRequest} from "@/pages/api/auth/[...nextauth]";
+import { allowMethod } from "@/lib/api-safety.mjs";
 
 export default async function handler(req,res) {
-  await isAdminRequest(req,res);
+  if (!allowMethod(req, res, ['GET'])) return;
+  if (!await isAdminRequest(req, res)) return;
   await mongooseConnect();
-  res.json(await Order.find().sort({createdAt:-1}));
+  return res.json(await Order.find().sort({createdAt:-1}));
 }
