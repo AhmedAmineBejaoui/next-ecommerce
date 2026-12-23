@@ -29,26 +29,4 @@ jobs:
         with:
           node-version: '24'
       - name: Audit declared lockfile without installing packages
-        id: baseline-audit
         run: npm audit --package-lock-only --audit-level=high
-      - name: Derive a candidate removing verified unused dependencies
-        if: failure() && steps.baseline-audit.outcome == 'failure'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp package-lock.json "$RUNNER_TEMP/baseline-package-lock.json"
-          npm view @next-auth/mongodb-adapter@1.1.3 peerDependencies --json
-          npm pkg delete dependencies.typeorm dependencies.mime-types
-          npm pkg set 'dependencies.@next-auth/mongodb-adapter=^1.1.3'
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          node <<'NODE'
-          const fs = require('node:fs');
-          const oldLock = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/baseline-package-lock.json','utf8'));
-          const newLock = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const { packages, ...metadata } = newLock;
-          const order = Object.keys(packages);
-          const changed = Object.fromEntries(order.filter(k => JSON.stringify(packages[k]) !== JSON.stringify(oldLock.packages[k])).map(k => [k,packages[k]]));
-          const candidate = JSON.stringify({manifest: JSON.parse(fs.readFileSync('package.json','utf8')), metadata, order, changed});
-          for (let i = 0; i < candidate.length; i += 3000) console.log("DADOU_NEXT_LOCK " + JSON.stringify(candidate.slice(i,i+3000)));
-          NODE
-          npm audit --package-lock-only --audit-level=high
