@@ -21,6 +21,7 @@ export default function ProductForm({
   const [images,setImages] = useState(existingImages || []);
   const [goToProducts,setGoToProducts] = useState(false);
   const [isUploading,setIsUploading] = useState(false);
+  const [uploadError,setUploadError] = useState('');
   const [categories,setCategories] = useState([]);
   const router = useRouter();
   useEffect(() => {
@@ -50,15 +51,19 @@ export default function ProductForm({
     const files = ev.target?.files;
     if (files?.length > 0) {
       setIsUploading(true);
+      setUploadError('');
       const data = new FormData();
       for (const file of files) {
         data.append('file', file);
       }
-      const res = await axios.post('/api/upload', data);
-      setImages(oldImages => {
-        return [...oldImages, ...res.data.links];
-      });
-      setIsUploading(false);
+      try {
+        const res = await axios.post('/api/upload', data);
+        setImages(oldImages => [...oldImages, ...res.data.links]);
+      } catch {
+        setUploadError('Upload failed. Use PNG, JPEG or WebP images (up to 10 MB total).');
+      } finally {
+        setIsUploading(false);
+      }
     }
   }
   function updateImagesOrder(images) {
@@ -141,9 +146,10 @@ export default function ProductForm({
             <div>
               Add image
             </div>
-            <input type="file" onChange={uploadImages} className="hidden"/>
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadImages} className="hidden"/>
           </label>
         </div>
+        {uploadError && <p role="alert" className="text-red-600">{uploadError}</p>}
         <label>Description</label>
         <textarea
           placeholder="description"
